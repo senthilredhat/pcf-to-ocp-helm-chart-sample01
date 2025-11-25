@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.manifest.name }}-{{ (index .Values.manifest.processes 0).type }}
+  namespace: {{ .Values.manifest.space }}
+spec:
+  replicas: {{ (index .Values.manifest.processes 0).instances }}
+  template:
+    spec:
+      containers:
+      - name: {{ .Values.manifest.name }}
+        command:
+          {{- range (split " " (index .Values.manifest.processes 0).command) }}
+          - "{{ . }}"
+          {{- end }}
+        resources:
+          requests:
+            memory: "{{ (index .Values.manifest.processes 0).memory }}Mi"
+          limits:
+            memory: "{{ (index .Values.manifest.processes 0).memory }}Mi"
+        {{- with (index .Values.manifest.processes 0).healthCheck }}
+        livenessProbe:
+          tcpSocket:
+            port: 8080
+          initialDelaySeconds: {{ .interval }}
+          timeoutSeconds: {{ .timeout }}
+        {{- end }}
+
